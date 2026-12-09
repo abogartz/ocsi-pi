@@ -4,7 +4,10 @@
   "type": "module",
   "description": "External Pi adapter for opencode-self-improvement",
   "license": "MIT",
-  "repository": "github:abogartz/ocsi-pi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abogartz/ocsi-pi.git"
+  },
   "keywords": [
     "pi-package",
     "pi-extension",
