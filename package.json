@@ -1,0 +1,51 @@
+{
+  "name": "ocsi-pi",
+  "version": "0.0.1",
+  "type": "module",
+  "description": "External Pi adapter for opencode-self-improvement",
+  "license": "MIT",
+  "repository": "github:abogartz/ocsi-pi",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "memory"
+  ],
+  "main": "./src/extension.ts",
+  "module": "./src/extension.ts",
+  "types": "./src/extension.ts",
+  "exports": {
+    ".": "./src/extension.ts"
+  },
+  "pi": {
+    "extensions": [
+      "./src/extension.ts"
+    ]
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "typecheck": "node scripts/check-node.mjs && tsc --noEmit",
+    "test": "node scripts/check-node.mjs && node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "opencode-self-improvement": "0.49.2"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "1.7.0"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.7.0",
+    "@semantic-release/git": "^11.0.1",
+    "opencode-self-improvement": "0.49.2",
+    "@types/node": "24.10.1",
+    "semantic-release": "^25.0.9",
+    "tsx": "4.21.0",
+    "typescript": "7.0.2"
+  }
+}

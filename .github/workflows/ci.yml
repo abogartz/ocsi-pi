@@ -1,0 +1,19 @@
+name: Adapter checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # The engine's bun:test Pi suite (test/host/pi.test.ts, integration/pi/)
+      # migrates here in a later phase. Re-add `npm test` and a windows leg
+      # once test/ is populated; typecheck is OS- and runtime-agnostic, so a
+      # single ubuntu leg is enough until platform-sensitive tests exist.

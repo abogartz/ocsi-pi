@@ -1,0 +1,100 @@
+name: Release
+
+# semantic-release runs on every push to main: it analyzes Conventional Commits
+# since the last v{version} tag, decides the semver bump (fix -> patch,
+# feat -> minor, BREAKING CHANGE -> major), updates package.json, pushes the
+# tag, creates the GitHub Release with generated notes, and publishes to npm
+# via Trusted Publishing (OIDC) — no NPM_TOKEN anywhere. Provenance is
+# automatic. Pushes with no releasable commits are a no-op.
+#
+# Mirrors the engine repo's release.yml and ocsi-dsh's, adapted for this
+# TypeScript-source repo: there is no build step (Pi loads the extension
+# through Node's native type-stripping), so npm ci + the typecheck are the
+# only gates before publish.
+#
+# Requires the trusted publisher on npmjs.com to point at THIS workflow file
+# (owner abogartz / repo ocsi-pi / release.yml) with "npm publish" allowed.
+# npm needs the package to exist before a trusted publisher can be configured
+# against it, so the first version (0.0.1) is published manually from a
+# logged-in machine and tagged v0.0.1; every release after that flows through
+# this workflow on Conventional Commits to main. Until the package exists on
+# npm, the job skips semantic-release (gate below), so pushes stay green.
+#
+# The engine mints a dedicated GitHub App token for release pushes because its
+# main-branch ruleset refuses the default token (GH013). This repo has no
+# ruleset, so pushes use the default token; converge on the App pattern if
+# branch protection is ever added (it would fail loudly with GH013, not
+# silently).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false # never abort a half-finished publish
+
+jobs:
+  release:
+    # Defence in depth: .releaserc.json's branches: ["main"] already stops
+    # semantic-release on any other branch. This also keeps a workflow_dispatch
+    # from another branch from reaching the OIDC step at all, should that
+    # config ever widen or a second publish path appear.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # No `environment:` deliberately: its name enters the OIDC token claims,
+    # and the npm trusted publisher is configured for the workflow file alone.
+    # Adding one silently breaks the next publish until npm is reconfigured.
+    permissions:
+      contents: write # version-bump commit + tag, via the default token
+      issues: write # semantic-release GitHub release and comments
+      pull-requests: write # semantic-release PR comments
+      id-token: write # npm Trusted Publishing (OIDC) + provenance
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # semantic-release needs full history and tags
+          persist-credentials: false
+
+      # Provides Node + the npm CLI that semantic-release drives. Do NOT set
+      # registry-url here: the .npmrc it writes conflicts with semantic-release's
+      # OIDC authentication (EINVALIDNPMTOKEN).
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.15.0' # .nvmrc; check-node.mjs requires >=22.19.0
+
+      - run: npm ci
+
+      # Analyze -> prepare -> publish (in .releaserc.json plugin order).
+      # The version-bump commit carries [skip ci] (semantic-release's default
+      # git message), so it does not re-trigger ci.yml or this workflow.
+      # Publish plugins run npm -> git -> github, so if the npm publish fails,
+      # the bump commit, tag and GitHub release are never created.
+      #
+      # Gated on the package existing on npm: the npm plugin cannot verify
+      # auth (trusted publisher or NPM_TOKEN) before the package exists, and
+      # an unguarded run would fail red on every push until the first manual
+      # publish. The gate flips itself on the first `npm publish`, so CI starts
+      # releasing as soon as the package is real — if the trusted publisher is
+      # not configured by then, the ENONPMTOKEN failure is the prompt to do so.
+      - name: Check whether ocsi-pi is published on npm
+        id: npm-status
+        run: |
+          if npm view ocsi-pi version --registry https://registry.npmjs.org >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::ocsi-pi is not on npm yet; semantic-release is skipped. First publish is manual: npm login, npm publish (0.0.1), tag v0.0.1, then configure the npm trusted publisher for this workflow file."
+          fi
+
+      - if: steps.npm-status.outputs.published == 'false'
+        name: Nothing to release yet
+        run: echo "Skipping semantic-release until ocsi-pi exists on npm (see the notice above)."
+
+      - if: steps.npm-status.outputs.published == 'true'
+        run: npx semantic-release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
