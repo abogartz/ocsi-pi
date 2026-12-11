@@ -37,7 +37,7 @@
     "test": "node scripts/check-node.mjs && node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
-    "opencode-self-improvement": "0.51.0"
+    "opencode-self-improvement": "0.51.1"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "1.7.0"
@@ -45,7 +45,7 @@
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "1.7.0",
     "@semantic-release/git": "^11.0.1",
-    "opencode-self-improvement": "0.51.0",
+    "opencode-self-improvement": "0.51.1",
     "@types/node": "24.10.1",
     "semantic-release": "^25.0.9",
     "tsx": "4.21.0",

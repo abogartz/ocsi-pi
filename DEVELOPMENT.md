@@ -28,7 +28,7 @@ release flow before this adapter's extraction from
 
 The published package was installed from the npm registry into a scratch
 project (`npm install ocsi-pi@0.0.2`, which resolves the pinned engine
-`opencode-self-improvement@0.51.0`) and loaded through a minimal Pi API stub
+`opencode-self-improvement@0.51.1`) and loaded through a minimal Pi API stub
 with a hermetic store (`OPENCODE_MEMORY_DIR`). All 14 memory tools and 3
 commands registered; one `memory_remember` write passed the 4-gate write
 pipeline and persisted; one `memory_recall` returned the row.
@@ -41,7 +41,7 @@ lands.
 
 ## Pins
 
-Engine: `opencode-self-improvement@0.51.0` (exact pin). Adapter API version
+Engine: `opencode-self-improvement@0.51.1` (exact pin). Adapter API version
 `0.1.0`, asserted at load via `assertAdapterApiVersion`. Pi peer:
 `@earendil-works/pi-coding-agent@1.7.0`. Node floor 22.19.0 (the
 `node:sqlite` store lock); CI and the release workflow run Node 24.15.0.
