@@ -2,6 +2,7 @@
 // streamSimple call, in Pi's vocabulary, without changing the knob-absent path.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { capturePayload, parseCaptureOptions } from "../src/capture-options.ts";
 import { bindCompletion } from "../src/completion.ts";
 import { createPiCapture } from "../src/capture.ts";
 
@@ -44,6 +45,121 @@ function bindingFor(registry: unknown) {
 }
 
 const signal = new AbortController().signal;
+
+test("parse once, warn once without printing values, retain valid entries", (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const entries = parseCaptureOptions({
+    "/no-provider": { temperature: 1 },
+    "provider/": { temperature: 1 },
+    "no-provider": "private",
+    "provider/model": [],
+    "provider/vendor/model": { temperature: 0 },
+  });
+  assert.deepEqual(
+    [...entries],
+    [["provider/vendor/model", { temperature: 0 }]],
+  );
+  assert.equal(warn.mock.callCount(), 1);
+  assert.doesNotMatch(String(warn.mock.calls[0].arguments), /private/);
+});
+
+test("lookup follows the routed model on each call and cannot replace request structure", async () => {
+  const { calls, registry } = recordingRegistry();
+  const entries = parseCaptureOptions({
+    "test/test-model": {
+      temperature: 0.3,
+      model: "other",
+      messages: [],
+      tools: [],
+      stream: false,
+    },
+    "other/test-model": { temperature: 0.6 },
+  });
+  const binding = bindCompletion(
+    { model, modelRegistry: registry } as never,
+    [],
+    undefined,
+    entries,
+  )!;
+  await binding.generateText("p", signal);
+  const apply = calls[0].options.onPayload;
+  const original = Object.freeze({
+    model: model.id,
+    messages: ["p"],
+    stream: true,
+  });
+  assert.deepEqual(apply(original, model), { ...original, temperature: 0.3 });
+  assert.deepEqual(apply(original, { ...model, provider: "other" }), {
+    ...original,
+    temperature: 0.6,
+  });
+  assert.equal(apply(original, { ...model, id: "test-model-2" }), undefined);
+  assert.equal(apply(original, { ...model, api: "unknown" }), undefined);
+});
+
+test("explicit captureModel bypasses per-model options", async () => {
+  const { calls, registry } = recordingRegistry();
+  const ctx = { modelRegistry: { ...registry, find: () => model } };
+  const ref = "test/test-model";
+  const binding = bindCompletion(
+    ctx as never,
+    [],
+    ref,
+    parseCaptureOptions({ [ref]: { temperature: 0 } }),
+  )!;
+  await binding.generateText("p", signal);
+  assert.equal("onPayload" in calls[0].options, false);
+});
+
+test("each API accepts only its sampling fields", () => {
+  const apply = capturePayload(
+    parseCaptureOptions({
+      "test/test-model": {
+        top_p: 0.5,
+        top_k: 20,
+        reasoning_effort: "high",
+        "generationConfig.thinkingConfig.thinkingBudget": 0,
+        "generationConfig.httpOptions": { baseUrl: "other" },
+        "generationConfig.thinkingConfig.__proto__": {},
+      },
+    }),
+  );
+  for (const api of ["openai-responses", "azure-openai-responses"]) {
+    assert.deepEqual(apply({}, { ...model, api }), { top_p: 0.5 });
+  }
+  const direct = { ...model, provider: "openai", api: "openai-responses" };
+  const response = capturePayload(
+    new Map([["openai/test-model", { temperature: 0.4 }]]),
+  );
+  assert.equal(response({ input: [] }, direct), undefined);
+  assert.equal(response({ max_output_tokens: 512 }, direct)?.temperature, 0.4);
+  assert.deepEqual(apply({}, { ...model, api: "anthropic-messages" }), {
+    top_p: 0.5,
+    top_k: 20,
+  });
+  const payload = { config: { thinkingConfig: { thinkingLevel: "HIGH" } } };
+  assert.deepEqual(apply(payload, { ...model, api: "google-vertex" }), payload);
+});
+
+test("Anthropic sampling respects thinking and model restrictions", () => {
+  const apply = capturePayload(
+    parseCaptureOptions({
+      "test/test-model": { temperature: 0.4, top_k: 12 },
+    }),
+  );
+  const claude = { ...model, api: "anthropic-messages" };
+  for (const type of ["enabled", "adaptive"]) {
+    const payload = { thinking: { type } };
+    assert.deepEqual(apply(payload, claude) ?? payload, payload);
+  }
+  for (const compat of [
+    { supportsTemperature: false },
+    { supportsMidConvoEffort: true },
+  ]) {
+    const result = apply({}, { ...claude, compat });
+    assert.equal(result?.temperature, undefined);
+  }
+});
 
 test("knob absent: streamSimple options stay exactly signal + sessionId", async () => {
   const { calls, registry } = recordingRegistry();

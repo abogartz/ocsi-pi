@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { CaptureGenerateOptions } from "opencode-self-improvement/host";
 import type { PiCaptureBinding } from "./capture.ts";
+import { capturePayload, type CaptureOptions } from "./capture-options.ts";
 import { completionFailure, providerRequest } from "./completion-error.ts";
 
 /** Pi's per-call thinking levels; core's "off" and unknown values map to none. */
@@ -53,6 +54,7 @@ export function bindCompletion(
   ctx: Pick<ExtensionContext, "model" | "modelRegistry">,
   messages: readonly unknown[],
   configuredModel?: unknown,
+  captureOptions?: CaptureOptions,
 ): PiCaptureBinding | undefined {
   const registry = ctx.modelRegistry;
   let selected = ctx.model;
@@ -76,6 +78,8 @@ export function bindCompletion(
     model: { providerID: model.provider, id: model.id },
     async generateText(prompt, signal, options) {
       signal.throwIfAborted();
+      const sampling = captureStreamOptions(options);
+      const thinking = options?.thinking === "off" ? "off" : sampling.reasoning;
       // The host registry retains custom providers and resolves auth at request time.
       const answer = await providerRequest(() =>
         registry
@@ -88,7 +92,15 @@ export function bindCompletion(
               tools: [],
             },
             {
-              ...captureStreamOptions(options),
+              ...sampling,
+              ...(configuredModel === undefined && captureOptions?.size
+                ? {
+                    onPayload: capturePayload(captureOptions, {
+                      temp: sampling.temperature,
+                      thinking,
+                    }),
+                  }
+                : {}),
               signal,
               sessionId: `memory-capture:${randomUUID()}`,
             },
