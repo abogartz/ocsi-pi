@@ -44,10 +44,10 @@ engine's [shared options reference](https://github.com/abogartz/opencode-self-im
 
 ## Verify or remove
 
-1. Run `/memory-report`, then `/repo-init` if desired.
-2. Have Pi read a project file and explicitly save a verified fact with
-   `memory_remember`.
-3. Start another session in the same project and recall it with `memory_recall`.
+1. Run `/memory` or `/memory-report`. Pi saves new reports locally and excludes
+   them from model context. Optionally run `/repo-init` to record project commands.
+2. Have Pi read a project file and save a verified fact with `memory_remember`.
+3. Recall it with `memory_recall` in a fresh session in the same project.
 4. Recall it from OpenCode or ocsi-oh-my-pi using the same store.
 
 Run `pi list`, then `pi remove <source>` with the source it shows (for a
