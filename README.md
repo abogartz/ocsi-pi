@@ -1,30 +1,23 @@
 # Memory for upstream Pi (ocsi-pi)
 
-The Pi adapter for the [opencode-self-improvement](https://github.com/abogartz/opencode-self-improvement)
-memory engine: fourteen memory tools, relevant context, automatic turn-end and
-compaction capture, `/repo-init`, `/memory-report` and `/memory`, and
-combined/per-harness statistics. It uses the same memory engine and store as
-OpenCode and the other external adapters.
-
-Extracted from the engine repository on 2026-12-09, where it shipped bundled
-as `opencode-self-improvement`'s `./pi` entry point from version 0.40.0. This
-package is the maintained Pi adapter from that version onward.
+Adds 14 memory tools, relevant context and automatic capture to Pi.
 
 ## Install
 
-Pi 1.7.0 (`@earendil-works/pi-coding-agent`) runs on its own Node runtime —
-plain `pi`, no Bun required. Pi 1.7.0's floor is Node 22.19.0, which provides
-the `node:sqlite` store lock the engine uses. Tested against upstream Pi
-1.7.0; the older `@mariozechner/pi-coding-agent` package and earlier are
-untested.
+Use Pi 1.7.0 (`@earendil-works/pi-coding-agent`) on Node.js 22.19.0 or later.
 
 ```sh
 pi install npm:ocsi-pi
 ```
 
-Restart Pi after installing or updating. The package pins the engine it was
-built against (`opencode-self-improvement@0.55.28`) and declares that pin as a
-runtime dependency, so installs do not silently pick up an incompatible engine.
+If Pi still loads the bundled `opencode-self-improvement` extension,
+use [`pi list` and `pi remove`](#verify-or-remove) on the old source to avoid duplicate tools.
+Restart Pi after installation or updates. Pi uses `node:sqlite` without Bun.
+The older `@mariozechner/pi-coding-agent` is untested.
+
+The adapter pins [the memory engine](https://github.com/abogartz/opencode-self-improvement)
+to an exact version in [package.json](https://github.com/abogartz/ocsi-pi/blob/main/package.json). It captures at turn end and after
+compaction. Use `/memory` or `/memory-report` for combined and per-host statistics.
 
 ## Share and configure
 
@@ -63,19 +56,4 @@ cleanup timer.
 
 ## Working on the plugin
 
-```sh
-npm ci
-npm run typecheck
-pi install .
-pi list
-```
-
-Pi links a local directory, so retain it. The package's `pi.extensions`
-manifest selects the adapter entry point. Host SDKs are development
-dependencies and peer requirements, not shipped runtime dependencies.
-
-Release and validation records — the semantic-release flow, the npm
-trusted-publisher setup, and the load test against the packed package — are in
-[DEVELOPMENT.md](DEVELOPMENT.md). The engine-side contract this adapter
-implements is documented in the engine repository's
-[adapter API guide](https://github.com/abogartz/opencode-self-improvement/blob/main/docs/reference/adapter-api.md).
+See [development notes](https://github.com/abogartz/ocsi-pi/blob/main/DEVELOPMENT.md#working-on-the-plugin) for setup, tests and releases.
