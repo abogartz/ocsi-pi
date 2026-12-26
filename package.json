@@ -40,6 +40,7 @@
     "opencode-self-improvement": "0.55.24"
   },
   "peerDependencies": {
+    "@earendil-works/pi-ai": "1.7.0",
     "@earendil-works/pi-coding-agent": "1.7.0"
   },
   "devDependencies": {

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { CaptureGenerateOptions } from "opencode-self-improvement/host";
 import type { PiCaptureBinding } from "./capture.ts";
+import { prepareCapture, type CaptureOptions } from "./capture-options.ts";
 import { completionFailure, providerRequest } from "./completion-error.ts";
 
 /** Pi's per-call thinking levels; core's "off" and unknown values map to none. */
@@ -24,9 +25,7 @@ const PI_THINKING_LEVELS = new Set<string>([
  * merges a model's samplingParams over named request fields, so only the
  * per-call samplingParams key reliably beats the model default.
  */
-function captureStreamOptions(
-  options: CaptureGenerateOptions | undefined,
-): {
+function captureStreamOptions(options: CaptureGenerateOptions | undefined): {
   temperature?: number;
   reasoning?: PiReasoning;
   samplingParams?: { temperature?: number };
@@ -53,6 +52,7 @@ export function bindCompletion(
   ctx: Pick<ExtensionContext, "model" | "modelRegistry">,
   messages: readonly unknown[],
   configuredModel?: unknown,
+  captureOptions?: CaptureOptions,
 ): PiCaptureBinding | undefined {
   const registry = ctx.modelRegistry;
   let selected = ctx.model;
@@ -76,11 +76,22 @@ export function bindCompletion(
     model: { providerID: model.provider, id: model.id },
     async generateText(prompt, signal, options) {
       signal.throwIfAborted();
+      const sampling = captureStreamOptions(options);
+      const thinking = options?.thinking === "off" ? "off" : sampling.reasoning;
+      const request =
+        configuredModel === undefined && captureOptions?.size
+          ? prepareCapture(
+              model,
+              captureOptions,
+              thinking,
+              sampling.temperature,
+            )
+          : undefined;
       // The host registry retains custom providers and resolves auth at request time.
       const answer = await providerRequest(() =>
         registry
           .streamSimple(
-            model,
+            request?.model ?? model,
             {
               messages: [
                 { role: "user", content: prompt, timestamp: Date.now() },
@@ -88,7 +99,8 @@ export function bindCompletion(
               tools: [],
             },
             {
-              ...captureStreamOptions(options),
+              ...sampling,
+              ...(request ? { onPayload: request.onPayload } : {}),
               signal,
               sessionId: `memory-capture:${randomUUID()}`,
             },
