@@ -374,8 +374,66 @@ export async function installPiMemory(pi: PiAPI, config: PiMemoryConfig) {
           { customType: name, content: result.content, display: true },
           { triggerTurn: false },
         );
+        // Pi prints assistant replies only. Leave stdout to the host.
+        if (toolName === "memory_init" && ctx.mode === "print")
+          console.error(initNotice(result.content));
       },
     });
+}
+
+// memory_init returns text. Only report known outcomes, never project paths,
+// script bodies or raw errors. Extra lines can carry repair or stamp warnings.
+export function initNotice(content: string): string {
+  if (content.startsWith("Write refused: session "))
+    return "/repo-init: write refused. No memories were stored.";
+  if (
+    /^Already initialized for .+ at head \S+ \(stamp \S+\)\. Nothing to do\.$/.test(
+      content,
+    )
+  )
+    return "/repo-init: already initialized, no changes.";
+  const counts =
+    /\nMemories: written=(\d+), collapsed=(\d+), blocked=(\d+); stamp=[\dT:.Z-]+$/.exec(
+      content,
+    );
+  if (content.startsWith("Initialized ") && counts)
+    return `/repo-init: written=${counts[1]}, collapsed=${counts[2]}, blocked=${counts[3]}.`;
+  // A print-only session may never be persisted. A rerun can be a no-op,
+  // so surface the current run's warnings without quoting engine text.
+  const notes: string[] = [];
+  const start = content.lastIndexOf("\nMemories: ");
+  const outcome =
+    content.startsWith("Initialized ") && start >= 0
+      ? content.slice(start)
+      : content.startsWith("Already initialized for ")
+        ? content
+        : "";
+  if (outcome.includes("; stamp NOT recorded ("))
+    notes.push("stamp write failed");
+  else if (outcome.includes(" (stamp migrated from a store row)"))
+    notes.push("legacy stamp migrated");
+  if (outcome.includes("\nLegacy stamp row NOT retired ("))
+    notes.push("legacy stamp row still present");
+  // A stamp error can quote arbitrary paths. Only the final formatter line
+  // owns repair counts, including any extra retirements.
+  const repair =
+    /\nInjection screen: re-tagged=(\d+), blocked=(\d+), partial=(\d+)(?:, (\d+) without an audit line)?(?:, (\d+) left \(run init again\))?(?:, (\d+) retired by GATE-2 while re-tagging)?$/.exec(outcome);
+  const [, retagged, blocked, partial, unaudited, remaining, retired] = repair ?? [];
+  if (repair) {
+    notes.push(
+      `injection screen: re-tagged=${retagged}, blocked=${blocked}, partial=${partial}`,
+    );
+    if (retired) notes.push(`additional memories retired by GATE-2: ${retired}`);
+    if (remaining) notes.push("rows remain to be checked");
+  } else if (outcome.includes("\nInjection screen:"))
+    notes.push("injection screen needs review");
+  if (
+    unaudited ||
+    /^\nMemories: written=\d+, collapsed=\d+, blocked=\d+, \d+ without an audit line;/.test(outcome)
+  )
+    notes.push("audit records missing");
+  const notice = notes.length ? notes.join(". ") : "unrecognized result";
+  return `/repo-init: ${notice}. For full output on future runs use --mode json.`;
 }
 
 function sharedTool(name: string) {
