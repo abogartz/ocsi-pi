@@ -33,6 +33,8 @@
     "node": ">=22.19.0"
   },
   "scripts": {
+    "test:exchange": "node --test native/exchange.mjs",
+    "test:native": "node --test --test-concurrency=1 native/*.test.mjs",
     "typecheck": "node scripts/check-node.mjs && tsc --noEmit",
     "test": "node scripts/check-node.mjs && node --import tsx --test test/*.test.ts"
   },
