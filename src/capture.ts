@@ -113,6 +113,9 @@ export function createPiCapture() {
         () => compactions.delete(work),
       );
     },
+    bindingUnavailable(sessionID: string): void {
+      dropped(sessionID, "binding_unavailable");
+    },
     withBinding<T>(
       sessionID: string,
       binding: PiCaptureBinding,
