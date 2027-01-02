@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { isAbsolute } from "node:path";
-import type {
-  ExtensionAPI,
-  ExtensionContext,
-  ToolDefinition,
-  ToolResultEvent,
+import {
+  CustomMessageComponent,
+  type ExtensionAPI,
+  type ExtensionContext,
+  type ToolDefinition,
+  type ToolResultEvent,
 } from "@earendil-works/pi-coding-agent";
 import type {
   LifecycleHandlers,
@@ -24,6 +25,7 @@ import { appendPull, observedToolResults, textContent } from "./delivery.ts";
 import { sessionUsage } from "./usage.ts";
 
 const REQUIRED_API_VERSION = "0.1.0";
+const STATUS_ENTRY = "ocsi:memory-status";
 
 export interface PiMemoryConfig {
   options?: Record<string, unknown>;
@@ -34,9 +36,10 @@ export interface PiMemoryConfig {
 export type PiAPI = Pick<
   ExtensionAPI,
   "on" | "registerCommand" | "sendMessage"
-> & {
-  registerTool(tool: ToolDefinition): void;
-};
+> &
+  Partial<Pick<ExtensionAPI, "appendEntry" | "registerEntryRenderer">> & {
+    registerTool(tool: ToolDefinition): void;
+  };
 
 /** Native Pi lifecycle glue. Policy, tools, storage and capture gates are shared. */
 export async function installPiMemory(pi: PiAPI, config: PiMemoryConfig) {
@@ -344,6 +347,18 @@ export async function installPiMemory(pi: PiAPI, config: PiMemoryConfig) {
       })(),
     );
   });
+  // Pi replays custom messages as user input even with triggerTurn: false.
+  // Render a transcript-only entry so the report also stays out of summaries.
+  pi.registerEntryRenderer?.<string>(STATUS_ENTRY, (entry) => {
+    if (typeof entry.data !== "string") return;
+    return new CustomMessageComponent({
+      role: "custom",
+      customType: "memory-report",
+      content: entry.data,
+      display: true,
+      timestamp: Date.parse(entry.timestamp),
+    });
+  });
   for (const [name, toolName, description] of [
     [
       "repo-init",
@@ -370,6 +385,15 @@ export async function installPiMemory(pi: PiAPI, config: PiMemoryConfig) {
             { sessionID: identity(ctx), callID: randomUUID() },
           ),
         );
+        if (toolName === "memory_status") {
+          if (pi.appendEntry && pi.registerEntryRenderer) {
+            pi.appendEntry(STATUS_ENTRY, result.content);
+          } else {
+            // Embedded hosts with only the command API can still display it locally.
+            ctx.ui.notify(result.content);
+          }
+          return;
+        }
         pi.sendMessage(
           { customType: name, content: result.content, display: true },
           { triggerTurn: false },
