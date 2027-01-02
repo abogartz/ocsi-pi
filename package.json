@@ -2,13 +2,14 @@
   "name": "ocsi-pi",
   "version": "0.0.179",
   "type": "module",
-  "description": "External Pi adapter for opencode-self-improvement",
+  "description": "Memory tools, relevant context, and capture for Pi and Pi Roam",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/abogartz/ocsi-pi.git"
   },
   "keywords": [
+    "pi-roam-plugin",
     "pi-package",
     "pi-extension",
     "memory"
@@ -24,8 +25,22 @@
       "./src/extension.ts"
     ]
   },
+  "chord": {
+    "plugins": [
+      "roam"
+    ],
+    "external": [
+      "opencode-self-improvement"
+    ]
+  },
   "files": [
     "src",
+    "roam/plugin.json",
+    "roam/plugin.ts",
+    "roam/runtime.ts",
+    "roam/worker.ts",
+    "roam/README.md",
+    "roam/tsconfig.json",
     "README.md",
     "LICENSE"
   ],
@@ -34,17 +49,26 @@
   },
   "scripts": {
     "typecheck": "node scripts/check-node.mjs && tsc --noEmit",
-    "test": "node scripts/check-node.mjs && node --import tsx --test test/*.test.ts"
+    "typecheck:roam": "tsc -p roam/tsconfig.json",
+    "test": "node scripts/check-node.mjs && node --import tsx --test test/*.test.ts",
+    "test:roam": "node --import tsx --test roam/test/*.test.ts"
   },
   "dependencies": {
     "opencode-self-improvement": "0.59.38"
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": "1.7.0"
+    "@earendil-works/pi-coding-agent": "1.7.0",
+    "@earendil-works/pi-roam": "^1.12.0"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-roam": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@earendil-works/pi-ai": "1.7.0",
     "@earendil-works/pi-coding-agent": "1.7.0",
+    "@earendil-works/pi-roam": "1.12.0",
     "@semantic-release/git": "^11.0.1",
     "@types/node": "24.10.1",
     "opencode-self-improvement": "0.59.38",

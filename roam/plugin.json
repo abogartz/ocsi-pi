@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "abogartz.ocsi",
+	"version": "0.0.179",
+	"title": "OCSI Memory for Pi Roam",
+	"description": "Memory tools, relevant context, and capture for Pi and Pi Roam",
+	"icon": "memory",
+	"requires": ["pi.harness"]
+}

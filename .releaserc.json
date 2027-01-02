@@ -4,8 +4,12 @@
   "plugins": [
     "@semantic-release/commit-analyzer",
     "@semantic-release/release-notes-generator",
+    "./scripts/roam-version-plugin.cjs",
     "@semantic-release/npm",
-    ["@semantic-release/git", { "assets": ["package.json"] }],
+    [
+      "@semantic-release/git",
+      { "assets": ["package.json", "package-lock.json", "roam/plugin.json"] }
+    ],
     "@semantic-release/github"
   ]
 }
