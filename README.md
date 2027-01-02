@@ -1,4 +1,8 @@
-# Memory for upstream Pi (ocsi-pi)
+# Memory for Pi and Pi Roam (ocsi-pi)
+
+## Pi Roam
+
+The Pi Roam worker-facet adapter is in [`roam/`](roam/README.md). It has its own install, capture, and validation notes; the standalone Pi CLI entry point below is unchanged.
 
 The Pi adapter for the [opencode-self-improvement](https://github.com/abogartz/opencode-self-improvement)
 memory engine: fourteen memory tools, relevant context, automatic turn-end and

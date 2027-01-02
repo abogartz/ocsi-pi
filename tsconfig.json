@@ -1,4 +1,5 @@
 {
+  "extends": "@earendil-works/pi-roam/tsconfig.plugin.json",
   "compilerOptions": {
     "target": "ESNext",
     "module": "NodeNext",

@@ -27,21 +27,34 @@ interface Snapshot {
   done: ReturnType<typeof Promise.withResolvers<void>>;
 }
 
-export function createPiCapture() {
-  const harness = "pi";
-  const turnEndEvent = "agent_settled";
+export function createPiCapture(
+  turnEndEvent = "agent_settled",
+  harness = "pi",
+) {
   const scoped = new AsyncLocalStorage<Omit<Snapshot, "done">>();
   const queue: Snapshot[] = [];
+  const retained = new Map<string, Omit<Snapshot, "done">>();
   const compactions = new Set<Promise<void>>();
   let active: Snapshot | undefined;
   let wake = Promise.withResolvers<void>();
   let closed = false;
   let subscribed = false;
-  const current = () => scoped.getStore() ?? active;
+  const current = (sessionID?: string) => {
+    const local = scoped.getStore();
+    if (local !== undefined) return local;
+    if (
+      harness !== "pi-roam" ||
+      sessionID === undefined ||
+      active?.sessionID === sessionID
+    )
+      return active;
+    return retained.get(sessionID);
+  };
   const dropped = (sessionID: string, reason: CaptureSkipReason) =>
     reportCaptureSkipped(harness, sessionID, reason);
   const close = () => {
     closed = true;
+    retained.clear();
     for (const item of queue.splice(0)) {
       dropped(item.sessionID, "host_shutdown");
       item.done.resolve();
@@ -65,7 +78,9 @@ export function createPiCapture() {
             wake = Promise.withResolvers<void>();
             continue;
           }
-          active = queue.shift()!;
+          const next = queue.shift();
+          if (next === undefined) continue;
+          active = next;
           try {
             yield { sessionID: active.sessionID };
           } finally {
@@ -79,18 +94,18 @@ export function createPiCapture() {
       }
     },
     readTranscript: async (sid) => {
-      const snapshot = current();
+      const snapshot = current(sid);
       return snapshot?.sessionID === sid ? snapshot.transcript : undefined;
     },
     defaultModel: (sid) => {
-      const snapshot = current();
+      const snapshot = current(sid);
       return snapshot && snapshot.sessionID === sid
         ? { ...snapshot.model }
         : null;
     },
     async generateText({ sessionID, model, prompt, signal, options }) {
       signal.throwIfAborted();
-      const snapshot = current();
+      const snapshot = current(sessionID);
       if (!snapshot || snapshot.sessionID !== sessionID)
         throw new Error(`${harness} capture snapshot is unavailable`);
       if (
@@ -112,6 +127,15 @@ export function createPiCapture() {
         () => compactions.delete(work),
         () => compactions.delete(work),
       );
+    },
+    bind(sessionID: string, binding: PiCaptureBinding): void {
+      if (closed) return;
+      retained.set(sessionID, {
+        sessionID,
+        transcript: decodeTranscript(binding.messages),
+        model: { ...binding.model },
+        generateText: binding.generateText,
+      });
     },
     withBinding<T>(
       sessionID: string,

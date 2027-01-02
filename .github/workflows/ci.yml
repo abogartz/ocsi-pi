@@ -21,3 +21,15 @@ jobs:
       # migrates here in a later phase. Add a windows leg once platform-
       # sensitive tests exist; typecheck is OS- and runtime-agnostic, so a
       # single ubuntu leg is enough until then.
+  roam:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.15.1'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck:roam
+      - run: npm run test:roam
+      - run: ./node_modules/.bin/pi-roam plugin check
