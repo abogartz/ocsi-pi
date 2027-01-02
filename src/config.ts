@@ -40,5 +40,15 @@ export function memoryOptions(
     if (options[key] !== undefined && typeof options[key] !== "boolean")
       throw new Error(`${host.name} memory option ${key} must be boolean`);
   }
+  const cadence = options.captureEveryNTurns;
+  if (cadence !== undefined) {
+    // Match the engine's count parser without coercing blanks or booleans to 0 or 1.
+    const count =
+      typeof cadence === "string" && cadence.trim() ? Number(cadence) : cadence;
+    if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0)
+      throw new Error(
+        `${host.name} memory option captureEveryNTurns must be a non-negative integer (0 is the off switch)`,
+      );
+  }
   return options;
 }

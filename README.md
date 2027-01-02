@@ -36,6 +36,11 @@ global memories are eligible across projects.
 Pi reads `pi.json` in that memory directory (default:
 `~/.config/opencode/memory/pi.json`); set `PI_MEMORY_CONFIG` to another path.
 Settings are validated at startup and do not affect the other adapters.
+Set `captureEveryNTurns` to a positive integer to schedule capture or to
+`0` to disable only the turn-count trigger. Numeric strings are accepted.
+Invalid values, including booleans and blank strings, prevent the extension
+from loading.
+
 **Automatic capture is enabled by default** — an additional model call using
 the current model and Pi's configured provider/auth registry, with credentials
 best-effort scrubbed and thinking blocks and raw tool results excluded. Normal
