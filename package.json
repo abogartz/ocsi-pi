@@ -40,11 +40,11 @@
     "opencode-self-improvement": "0.59.38"
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": "1.7.0"
+    "@earendil-works/pi-coding-agent": "^1.7.0"
   },
   "devDependencies": {
-    "@earendil-works/pi-ai": "1.7.0",
-    "@earendil-works/pi-coding-agent": "1.7.0",
+    "@earendil-works/pi-ai": "1.12.0",
+    "@earendil-works/pi-coding-agent": "1.12.0",
     "@semantic-release/git": "^11.0.1",
     "@types/node": "24.10.1",
     "opencode-self-improvement": "0.59.38",

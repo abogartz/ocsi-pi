@@ -12,11 +12,9 @@ package is the maintained Pi adapter from that version onward.
 
 ## Install
 
-Pi 1.7.0 (`@earendil-works/pi-coding-agent`) runs on its own Node runtime —
-plain `pi`, no Bun required. Pi 1.7.0's floor is Node 22.19.0, which provides
-the `node:sqlite` store lock the engine uses. Tested against upstream Pi
-1.7.0; the older `@mariozechner/pi-coding-agent` package and earlier are
-untested.
+Use **Pi 1.7.0 or later in the 1.x series** (`@earendil-works/pi-coding-agent`).
+The adapter runs under Pi's Node launcher with Node 22.19.0 or later.
+The engine uses `node:sqlite` for its store lock. No Bun installation is required.
 
 ```sh
 pi install npm:ocsi-pi

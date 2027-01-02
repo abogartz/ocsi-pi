@@ -1,11 +1,9 @@
-// Upstream Pi 1.7.0 (@earendil-works/pi-coding-agent), developed with Bun 1.4.4.
-// integration/pi pins the SDK and exercises its actual loader and dispatcher.
+// package.json pins the upstream Pi SDK for development and declares
+// the supported host range separately as a peer dependency.
 //
 // The engine runs on both runtimes: the store locks through `node:sqlite`,
 // and the file, glob and process primitives are Node-native, so Pi's
 // published Node launcher loads this extension as-is — plain `pi`, no Bun.
-// integration/pi/node-launcher.test.ts pins the contract: a Node-launched
-// session comes up with memory ON.
 //
 // What still holds from the guard's reasoning: Pi treats an extension that
 // throws while loading as fatal for the session — exit 1, no model call — so

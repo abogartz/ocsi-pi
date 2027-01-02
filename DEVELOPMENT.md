@@ -39,9 +39,24 @@ the working machine's Pi currently loads the pre-extraction extension
 double-register the memory tools. The swap happens when the core removal PR
 lands.
 
+## Packed adapter verification on 2026-12-30
+
+Loaded the npm tarball's extension with `-e` in isolated Pi RPC sessions
+on 1.7.0, 1.8.0, 1.9.1, 1.10.0, 1.11.0 and 1.12.0. The runs used Node 24.24.0.
+Pi 1.7.0 and 1.12.0 also passed on Node 22.19.0.
+
+On Pi 1.7.0 and 1.12.0, we also ran `pi install` with the
+local package directory and repeated the checks without `-e`. The hosts
+loaded the adapter from their isolated profiles on restart.
+
+With a scripted local provider, all 14 tools registered, later sessions
+recalled explicit saves, and automatic capture worked both during a
+session and at compaction.
+
 ## Pins
 
 Engine: `opencode-self-improvement@0.59.38` (exact pin). Adapter API version
 `0.1.0`, asserted at load via `assertAdapterApiVersion`. Pi peer:
-`@earendil-works/pi-coding-agent@1.7.0`. Node floor 22.19.0 (the
-`node:sqlite` store lock); CI and the release workflow run Node 24.15.0.
+`@earendil-works/pi-coding-agent@^1.7.0`. Development and CI use Pi 1.12.0.
+The engine's `node:sqlite` store lock requires Node 22.19.0 or later.
+CI and the release workflow run Node 24.15.0.
