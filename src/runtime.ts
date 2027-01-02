@@ -19,6 +19,7 @@ import { piCapabilities } from "./capabilities.ts";
 import { createPiCapture, type PiCaptureBinding } from "./capture.ts";
 import { compactWithMemory } from "./compaction.ts";
 import { bindCompletion } from "./completion.ts";
+import { parseCaptureOptions } from "./capture-options.ts";
 import { memoryOptions } from "./config.ts";
 import { appendPull, observedToolResults, textContent } from "./delivery.ts";
 import { sessionUsage } from "./usage.ts";
@@ -45,6 +46,7 @@ export async function installPiMemory(pi: PiAPI, config: PiMemoryConfig) {
     name: "pi",
     configEnv: "PI_MEMORY_CONFIG",
   });
+  const captureOptions = parseCaptureOptions(options.captureOptions);
   const namespace = `pi:${randomUUID()}:`;
   const capture = createPiCapture();
   const pending = new Set<Promise<unknown>>();
@@ -272,6 +274,7 @@ export async function installPiMemory(pi: PiAPI, config: PiMemoryConfig) {
             .getBranch()
             .map((entry) => (entry.type === "message" ? entry.message : {})),
           options.captureModel,
+          captureOptions,
         );
     if (!binding) return;
     const captured = capture.publish(sid, binding);
@@ -300,6 +303,7 @@ export async function installPiMemory(pi: PiAPI, config: PiMemoryConfig) {
               ...event.preparation.turnPrefixMessages,
             ],
             options.captureModel,
+            captureOptions,
           );
       if (binding) compactions.set(sid, { binding, signal: event.signal });
     }

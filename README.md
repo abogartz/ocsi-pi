@@ -40,7 +40,7 @@ Settings are validated at startup and do not affect the other adapters.
 the current model and Pi's configured provider/auth registry, with credentials
 best-effort scrubbed and thinking blocks and raw tool results excluded. Normal
 provider charges apply. Set `autoCapture` to `false` to disable it. See the
-engine's [shared options reference](https://github.com/abogartz/opencode-self-improvement/blob/main/docs/reference/options.md).
+engine's [shared options reference](https://github.com/abogartz/opencode-self-improvement/blob/main/docs/reference/options.md) and the [per-model capture sampling guide](https://github.com/abogartz/ocsi-pi/blob/main/CAPTURE-OPTIONS.md).
 
 ## Verify or remove
 
