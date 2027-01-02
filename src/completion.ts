@@ -76,6 +76,7 @@ export function bindCompletion(
     model: { providerID: model.provider, id: model.id },
     async generateText(prompt, signal, options) {
       signal.throwIfAborted();
+      let status: number | undefined;
       // The host registry retains custom providers and resolves auth at request time.
       const answer = await providerRequest(() =>
         registry
@@ -91,6 +92,15 @@ export function bindCompletion(
               ...captureStreamOptions(options),
               signal,
               sessionId: `memory-capture:${randomUUID()}`,
+              // Pi's result has no status field, and this also runs for refusals.
+              // A virtual model can use another route next time, so a refusal
+              // from the model behind it must not count against it.
+              onResponse: (response, routed) => {
+                status =
+                  routed.provider === model.provider && routed.id === model.id
+                    ? response.status
+                    : undefined;
+              },
             },
           )
           .result(),
@@ -103,6 +113,7 @@ export function bindCompletion(
         throw completionFailure(
           answer.stopReason,
           answer.content.some((part) => part.type === "toolCall"),
+          { status, message: answer.errorMessage },
         );
       return answer.content
         .filter((part) => part.type === "text")

@@ -45,12 +45,13 @@ function bindingFor(registry: unknown) {
 
 const signal = new AbortController().signal;
 
-test("knob absent: streamSimple options stay exactly signal + sessionId", async () => {
+test("knob absent: streamSimple options carry no sampling keys", async () => {
   const { calls, registry } = recordingRegistry();
   const binding = bindingFor(registry);
   const answer = await binding.generateText("p", signal);
   assert.equal(answer, "captured");
   assert.deepEqual(Object.keys(calls[0].options).sort(), [
+    "onResponse",
     "sessionId",
     "signal",
   ]);
